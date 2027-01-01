@@ -35,7 +35,6 @@ const cardFragment = /* glsl */ `
   uniform float uImageAspect;
   uniform float uCardAspect;
   uniform float uReveal;
-  uniform float uHover;
   uniform float uNear;
   uniform float uFar;
   uniform vec3 uBg;
@@ -60,7 +59,7 @@ const cardFragment = /* glsl */ `
     // object-fit: cover
     float ratio = uImageAspect / uCardAspect;
     vec2 scale = ratio > 1.0 ? vec2(1.0 / ratio, 1.0) : vec2(1.0, ratio);
-    uv = (uv - 0.5) * scale * (1.0 - 0.07 * uHover) + 0.5;
+    uv = (uv - 0.5) * scale + 0.5;
 
     vec3 color = texture2D(uMap, uv).rgb;
 
@@ -69,7 +68,6 @@ const cardFragment = /* glsl */ `
     float luma = dot(color, vec3(0.299, 0.587, 0.114));
     color = mix(color, vec3(luma), back * 0.55);
     color = mix(color, uBg, clamp(fog * 0.82 + back * 0.12, 0.0, 0.9));
-    color += uHover * 0.05;
 
     float frame = smoothstep(-0.022, -0.016, d);
     color = mix(color, mix(color, vec3(1.0), 0.35), frame * (1.0 - back));
@@ -167,17 +165,16 @@ function useWordmarkTexture(color: string) {
 
 type Pointer = { x: number; y: number; dragging: boolean; lastX: number; moved: number };
 
-type OnActive = (index: number | null) => void;
-type RingProps = { items: HeroItem[]; bg: THREE.Color; onActive: OnActive; onPointing: (pointing: boolean) => void };
+type OnActive = (index: number) => void;
+type RingProps = { items: HeroItem[]; bg: THREE.Color; onActive: OnActive };
 
-function Ring({ items, bg, onActive, onPointing }: RingProps) {
+function Ring({ items, bg, onActive }: RingProps) {
   const router = useRouter();
   const { gl, size } = useThree();
   const group = useRef<THREE.Group>(null);
   const tilt = useRef<THREE.Group>(null);
   const rotation = useRef(0);
   const velocity = useRef(0);
-  const hovered = useRef<number | null>(null);
   const active = useRef<number | null>(null);
   const pointer = useRef<Pointer>({ x: 0, y: 0, dragging: false, lastX: 0, moved: 0 });
   const lastScroll = useRef(0);
@@ -199,7 +196,6 @@ function Ring({ items, bg, onActive, onPointing }: RingProps) {
               uImageAspect: { value: 1.5 },
               uCardAspect: { value: CARD_W / CARD_H },
               uReveal: { value: 0 },
-              uHover: { value: 0 },
               uTime: { value: 0 },
               uPhase: { value: i * 1.7 },
               uSpin: { value: 0 },
@@ -278,8 +274,7 @@ function Ring({ items, bg, onActive, onPointing }: RingProps) {
     lastScroll.current = sy;
 
     velocity.current *= Math.pow(0.04, dt);
-    const idle = hovered.current === null ? 0.085 : 0.02;
-    rotation.current += (idle + velocity.current * 60) * dt;
+    rotation.current += (0.085 + velocity.current * 60) * dt;
 
     intro.current = Math.min(1, intro.current + dt * 0.55);
     const e = 1 - Math.pow(1 - intro.current, 4);
@@ -296,15 +291,14 @@ function Ring({ items, bg, onActive, onPointing }: RingProps) {
       tilt.current.rotation.y = THREE.MathUtils.damp(tilt.current.rotation.y, p.x * 0.12, 3, dt);
     }
 
-    let next = hovered.current;
-    if (next === null && intro.current === 1 && group.current && tilt.current) {
+    if (intro.current === 1 && group.current && tilt.current) {
       // The card at angle 0 faces the camera.
       const turn = (group.current.rotation.y + tilt.current.rotation.y) / (Math.PI * 2);
-      next = THREE.MathUtils.euclideanModulo(Math.round(-turn * items.length), items.length);
-    }
-    if (next !== active.current) {
-      active.current = next;
-      onActive(next);
+      const next = THREE.MathUtils.euclideanModulo(Math.round(-turn * items.length), items.length);
+      if (next !== active.current) {
+        active.current = next;
+        onActive(next);
+      }
     }
 
     const spin = Math.min(1, Math.abs(velocity.current) * 14);
@@ -312,23 +306,19 @@ function Ring({ items, bg, onActive, onPointing }: RingProps) {
       const u = m.uniforms;
       u.uTime.value = t;
       u.uSpin.value = THREE.MathUtils.damp(u.uSpin.value, spin, 6, dt);
-      u.uHover.value = THREE.MathUtils.damp(u.uHover.value, hovered.current === i ? 1 : 0, 8, dt);
       const target = loaded.current[i] && intro.current > 0.08 + i * 0.035 ? 1 : 0;
       u.uReveal.value = THREE.MathUtils.damp(u.uReveal.value, target, 3, dt);
     });
   });
 
-  const setHover = (i: number | null) => {
-    hovered.current = i;
-    onPointing(i !== null);
-  };
+  const setCursor = (cursor: string) => gl.domElement.style.setProperty("cursor", cursor);
 
   const aspect = size.width / size.height;
   const fit = THREE.MathUtils.clamp(aspect / 1.35, 0.62, 1);
 
   return (
     <group ref={tilt} position={[0, 0.3, 0]} scale={fit}>
-      <group ref={group}>
+      <group ref={group} onPointerOver={() => setCursor("pointer")} onPointerOut={() => setCursor("")}>
         {items.map((item, i) => {
           const angle = (i / items.length) * Math.PI * 2;
           return (
@@ -338,11 +328,6 @@ function Ring({ items, bg, onActive, onPointing }: RingProps) {
               material={materials[i]}
               rotation={[0, angle, 0]}
               position={[0, Math.sin(angle * 2) * 0.28, 0]}
-              onPointerOver={(e: ThreeEvent<PointerEvent>) => {
-                e.stopPropagation();
-                setHover(i);
-              }}
-              onPointerOut={() => hovered.current === i && setHover(null)}
               onClick={(e: ThreeEvent<MouseEvent>) => {
                 e.stopPropagation();
                 if (pointer.current.moved < 6) router.push(`/blog/${item.slug}`);
@@ -436,7 +421,6 @@ export default function HeroScene({ items, onActive }: { items: HeroItem[]; onAc
   const { resolvedTheme } = useTheme();
   const wrapper = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
-  const [pointing, setPointing] = useState(false);
   const [colors, setColors] = useState(() => ({
     bg: new THREE.Color("#0b0a0d"),
     ink: "#efe8db",
@@ -463,7 +447,7 @@ export default function HeroScene({ items, onActive }: { items: HeroItem[]; onAc
   }, []);
 
   return (
-    <div ref={wrapper} className={`absolute inset-0 touch-pan-y ${pointing ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`}>
+    <div ref={wrapper} className="absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing">
       <Canvas
         frameloop={visible ? "always" : "never"}
         dpr={[1, 2]}
@@ -471,7 +455,7 @@ export default function HeroScene({ items, onActive }: { items: HeroItem[]; onAc
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
         <Wordmark color={colors.ink} />
-        <Ring items={items} bg={colors.bg} onActive={onActive} onPointing={setPointing} />
+        <Ring items={items} bg={colors.bg} onActive={onActive} />
         <Dust color={colors.gold} />
       </Canvas>
     </div>
