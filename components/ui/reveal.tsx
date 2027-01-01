@@ -31,9 +31,10 @@ export function SplitWords({ text, delay = 0, stagger = 0.045, onView = true }: 
         <span
           key={i}
           aria-hidden
+          // Letters reach up to 0.19em past their own width (ữ, an italic l), and overflow-hidden cuts that off.
           className={cn(
-            "-mb-[0.18em] -mt-[0.22em] inline-block overflow-hidden pb-[0.18em] pt-[0.22em] align-bottom",
-            i < words.length - 1 && "mr-[0.24em]",
+            "-mb-[0.18em] -ml-[0.2em] -mt-[0.22em] inline-block overflow-hidden px-[0.2em] pb-[0.18em] pt-[0.22em] align-bottom",
+            i < words.length - 1 ? "mr-[0.04em]" : "-mr-[0.2em]",
           )}
         >
           <motion.span

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Hero from "@/components/home/hero";
 import Splash from "@/components/home/splash";
+import Petals from "@/components/home/petals";
 import Latest from "@/components/home/latest";
 import Marquee from "@/components/home/marquee";
 import Chapters from "@/components/home/chapters";
@@ -55,6 +56,7 @@ export default function HomePage() {
   return (
     <>
       <Splash />
+      <Petals />
       <Hero items={heroItems} />
       <Latest posts={posts.slice(0, 7)} />
       <Marquee />

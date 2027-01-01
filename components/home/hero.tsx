@@ -14,7 +14,7 @@ const HeroScene = dynamic(() => import("@/components/home/hero-scene"), { ssr: f
 
 export default function Hero({ items }: { items: (HeroItem & { label: string })[] }) {
   const ref = useRef<HTMLElement>(null);
-  const [hovered, setHovered] = useState<number | null>(null);
+  const [active, setActive] = useState<number | null>(null);
   const revealed = useSplashPhase() !== "playing";
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const sceneY = useTransform(scrollYProgress, [0, 1], ["0%", "22%"]);
@@ -22,7 +22,7 @@ export default function Hero({ items }: { items: (HeroItem & { label: string })[
   const sceneScale = useTransform(scrollYProgress, [0, 1], [1, 0.9]);
   const uiOpacity = useTransform(scrollYProgress, [0, 0.4], [1, 0]);
 
-  const current = hovered !== null ? items[hovered] : null;
+  const current = active !== null ? items[active] : null;
 
   return (
     <section ref={ref} className="relative h-[100svh] min-h-[620px] overflow-hidden">
@@ -34,7 +34,7 @@ export default function Hero({ items }: { items: (HeroItem & { label: string })[
       />
 
       <motion.div style={{ y: sceneY, opacity: sceneOpacity, scale: sceneScale }} className="absolute inset-0">
-        {revealed && <HeroScene items={items} onHover={setHovered} />}
+        {revealed && <HeroScene items={items} onActive={setActive} />}
       </motion.div>
 
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-bg via-bg/70 to-transparent" />
@@ -82,28 +82,19 @@ export default function Hero({ items }: { items: (HeroItem & { label: string })[
 
           <div className="hidden min-h-[5.5rem] md:col-span-5 md:col-start-8 md:block lg:col-span-4 lg:col-start-9">
             <AnimatePresence mode="wait">
-              <motion.div
-                key={current?.slug ?? "idle"}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
-                className="border-t border-line pt-4 text-right"
-              >
-                {current ? (
-                  <>
-                    <p className="label text-accent">{current.label}</p>
-                    <p className="mt-2.5 font-display text-xl leading-tight">{current.title}</p>
-                  </>
-                ) : (
-                  <>
-                    <p className="label text-muted">Vòng quay bìa sách</p>
-                    <p className="mt-2.5 text-sm leading-relaxed text-muted">
-                      {items.length} bài viết mới nhất đang trôi quanh đây. Rê chuột vào một tấm bìa để xem, nhấn để đọc.
-                    </p>
-                  </>
-                )}
-              </motion.div>
+              {current && (
+                <motion.div
+                  key={current.slug}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+                  className="border-t border-line pt-4 text-right"
+                >
+                  <p className="label text-accent">{current.label}</p>
+                  <p className="mt-2.5 font-display text-xl leading-tight">{current.title}</p>
+                </motion.div>
+              )}
             </AnimatePresence>
           </div>
         </div>

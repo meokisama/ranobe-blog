@@ -113,27 +113,24 @@ export default async function PostPage({ params }: Props) {
           <SplitWords text={post.title} onView={false} delay={0.1} stagger={0.05} />
         </h1>
 
-        <div className="page-enter mt-10 grid gap-8 border-t border-line pt-6 [animation-delay:0.4s] md:mt-14 md:grid-cols-12">
-          <div className="flex items-center gap-4 md:col-span-4">
+        <div className="page-enter mt-10 grid gap-8 border-t border-line pt-6 [animation-delay:0.4s] md:mt-14 lg:grid-cols-12">
+          <div className="flex items-center gap-4 lg:col-span-3 xl:col-span-4">
             {author && (
               <Image src={author.avatar} alt={author.username} width={48} height={48} className="size-12 rounded-full object-cover ring-1 ring-line" />
             )}
-            <div>
-              <p className="label text-muted">Chấp bút</p>
-              <p className="mt-1.5 font-display text-xl italic">{author?.username ?? post.author}</p>
-            </div>
+            <p className="font-display text-xl italic">{author?.username ?? post.author}</p>
           </div>
-          <dl className="grid grid-cols-2 gap-6 md:col-span-3">
+          <dl className="grid grid-cols-[auto_auto] gap-6 whitespace-nowrap lg:col-span-4 xl:col-span-3">
             <div>
               <dt className="label text-muted">Đăng ngày</dt>
-              <dd className="mt-2 text-[0.95rem]">{formatDateLong(post.date)}</dd>
+              <dd className="mt-1.5 font-display text-lg italic">{formatDateLong(post.date)}</dd>
             </div>
             <div>
               <dt className="label text-muted">Thời lượng</dt>
-              <dd className="mt-2 text-[0.95rem]">{post.readingMinutes} phút đọc</dd>
+              <dd className="mt-1.5 font-display text-lg italic">{post.readingMinutes} phút đọc</dd>
             </div>
           </dl>
-          <p className="font-serif text-[1.02rem] italic leading-relaxed text-muted md:col-span-5">{post.description}</p>
+          <p className="font-serif text-[1.02rem] italic leading-relaxed text-muted lg:col-span-5">{post.description}</p>
         </div>
       </header>
 

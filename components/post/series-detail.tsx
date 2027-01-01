@@ -18,75 +18,75 @@ type Field =
 
 function Translation({ label, url }: { label?: string; url?: string }) {
   if (!label) return null;
-  return url ? (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      className="group/t inline-flex h-8 items-center gap-1.5 rounded-full border border-accent px-3 font-sans text-[0.8rem] font-medium !text-accent !no-underline transition-colors hover:bg-accent hover:!text-white"
-    >
+  if (!url) return <span>{label}</span>;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="group/t inline-flex items-center gap-1">
       {label}
       <ArrowUpRight className="size-3.5 transition-transform duration-300 group-hover/t:rotate-45" />
     </a>
-  ) : (
-    <span className="inline-flex h-8 items-center rounded-full border border-line px-3 font-sans text-[0.8rem] text-muted line-through decoration-muted/60">
-      {label}
-    </span>
+  );
+}
+
+function Blossom({ className }: { className: string }) {
+  return (
+    <svg viewBox="-2.1 -2.1 4.2 4.2" aria-hidden className={className} stroke="currentColor" strokeWidth={0.012}>
+      {[0, 72, 144, 216, 288].map((turn) => (
+        <path
+          key={turn}
+          d="M0-.06C-.74-.55-.95-1.55-.26-2L0-1.74 .26-2C.95-1.55 .74-.55 0-.06Z"
+          transform={`rotate(${turn})`}
+          fill="currentColor"
+          fillOpacity={0.16}
+        />
+      ))}
+      {Array.from({ length: 15 }, (_, i) => (
+        <g key={i} transform={`rotate(${i * 24})`}>
+          <path d={i % 3 ? "M0-.1V-.62" : "M0-.1V-.86"} />
+          <circle cy={i % 3 ? -0.65 : -0.89} r={0.035} fill="currentColor" />
+        </g>
+      ))}
+    </svg>
   );
 }
 
 export default function SeriesDetail(d: Partial<Record<Field, string>>) {
-  const rows = [
-    { label: "Romaji", value: d.romaji },
-    { label: "NXB", value: d.publisher },
+  const translations = (d.en_trans || d.vi_trans) && (
+    <span className="flex flex-wrap gap-x-4 gap-y-1">
+      <Translation label={d.en_trans} url={d.en_trans_url} />
+      <Translation label={d.vi_trans} url={d.vi_trans_url} />
+    </span>
+  );
+  const facts = [
     { label: "Tác giả", value: d.author },
     { label: "Minh hoạ", value: d.illustrator },
+    { label: "NXB", value: d.publisher },
     { label: "Phát hành", value: d.release },
-    { label: "Thể loại", value: d.category },
     { label: "Số tập", value: d.volume },
-  ].filter((r) => r.value);
+    { label: "Bản dịch", value: translations },
+    { label: "Thể loại", value: d.category, wide: true },
+    { label: "Độ an toàn", value: d.safety, wide: true },
+  ].filter((fact) => fact.value);
 
   return (
-    <aside className="relative !my-12 !max-w-[46rem] overflow-hidden rounded-sm border border-line bg-surface font-sans md:!my-16">
-      <div className="flex items-stretch">
-        <div className="flex w-12 shrink-0 flex-col items-center justify-between bg-accent py-4 text-white md:w-14">
-          <span className="font-jp text-lg font-bold">ラ</span>
-          <span className="vertical-rl label text-[0.75rem] text-white/85">Thẻ thư mục</span>
-        </div>
+    <aside className="relative isolate !my-12 !max-w-[46rem] overflow-hidden rounded-sm border border-line bg-surface px-6 py-8 font-sans before:pointer-events-none before:absolute before:inset-1.5 before:border before:border-line md:!my-16 md:px-10 md:py-11">
+      <Blossom className="absolute -bottom-20 -right-20 -z-10 size-56 rotate-12 text-accent opacity-30 md:-bottom-28 md:-right-28 md:size-80 md:opacity-40" />
 
-        <div className="min-w-0 flex-1 p-5 md:p-8">
-          {d.jp && (
-            <p lang="ja" className="font-jp text-[1.5rem] font-bold leading-snug text-ink md:text-[2rem]">
-              {d.jp}
-            </p>
-          )}
-          {d.vn && <p className="mt-2 font-serif text-[0.95rem] italic text-muted">{d.vn}</p>}
+      {d.jp && (
+        <p lang="ja" className="font-jp text-[1.45rem] font-bold leading-[1.45] tracking-[0.02em] text-ink text-balance md:text-[1.75rem]">
+          {d.jp}
+        </p>
+      )}
+      {d.romaji && <p className="label mt-3 text-muted">{d.romaji}</p>}
+      {d.vn && <p className="mt-2.5 font-serif text-[1.02rem] italic leading-relaxed text-muted">{d.vn}</p>}
 
-          <dl className="mt-6 grid grid-cols-1 border-t border-line text-[0.9rem] sm:grid-cols-2 sm:gap-x-8">
-            {rows.map((row) => (
-              <div key={row.label} className="flex items-baseline gap-4 border-b border-line py-2.5">
-                <dt className="label w-20 shrink-0 text-muted">{row.label}</dt>
-                <dd className="min-w-0 leading-snug text-ink">{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {(d.en_trans || d.vi_trans) && (
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="label mr-2 text-muted">Bản dịch</span>
-              <Translation label={d.en_trans} url={d.en_trans_url} />
-              <Translation label={d.vi_trans} url={d.vi_trans_url} />
-            </div>
-          )}
-
-          {d.safety && (
-            <div className="mt-6 flex gap-3 border-t border-dashed border-line pt-5">
-              <span className="label mt-0.5 shrink-0 self-start whitespace-nowrap rounded-full border border-gold px-2.5 py-1 text-[0.75rem] text-gold">Độ an toàn</span>
-              <p className="font-serif text-[0.95rem] italic leading-relaxed text-ink">{d.safety}</p>
-            </div>
-          )}
-        </div>
-      </div>
+      <dl className="mt-7 grid grid-cols-2 gap-x-4 gap-y-6 border-t border-line pt-7 sm:grid-cols-3 sm:gap-x-6">
+        {facts.map((fact) => (
+          <div key={fact.label} className={fact.wide ? "col-span-full" : "min-w-0"}>
+            <dt className="label text-muted">{fact.label}</dt>
+            <dd className="mt-1.5 font-display text-[1.05rem] italic leading-snug text-ink md:text-lg">{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
     </aside>
   );
 }

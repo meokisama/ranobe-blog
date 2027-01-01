@@ -39,7 +39,6 @@ export default function Latest({ posts }: { posts: Post[] }) {
                   {lead.jp}
                 </p>
               )}
-              <span className="label absolute bottom-5 left-5 rounded-full bg-accent px-3 py-2 text-white">Mới nhất</span>
             </div>
             <div className="mt-6 flex items-start justify-between gap-6">
               <div>

@@ -167,7 +167,10 @@ function useWordmarkTexture(color: string) {
 
 type Pointer = { x: number; y: number; dragging: boolean; lastX: number; moved: number };
 
-function Ring({ items, bg, onHover }: { items: HeroItem[]; bg: THREE.Color; onHover: (index: number | null) => void }) {
+type OnActive = (index: number | null) => void;
+type RingProps = { items: HeroItem[]; bg: THREE.Color; onActive: OnActive; onPointing: (pointing: boolean) => void };
+
+function Ring({ items, bg, onActive, onPointing }: RingProps) {
   const router = useRouter();
   const { gl, size } = useThree();
   const group = useRef<THREE.Group>(null);
@@ -175,6 +178,7 @@ function Ring({ items, bg, onHover }: { items: HeroItem[]; bg: THREE.Color; onHo
   const rotation = useRef(0);
   const velocity = useRef(0);
   const hovered = useRef<number | null>(null);
+  const active = useRef<number | null>(null);
   const pointer = useRef<Pointer>({ x: 0, y: 0, dragging: false, lastX: 0, moved: 0 });
   const lastScroll = useRef(0);
   const intro = useRef(0);
@@ -292,6 +296,17 @@ function Ring({ items, bg, onHover }: { items: HeroItem[]; bg: THREE.Color; onHo
       tilt.current.rotation.y = THREE.MathUtils.damp(tilt.current.rotation.y, p.x * 0.12, 3, dt);
     }
 
+    let next = hovered.current;
+    if (next === null && intro.current === 1 && group.current && tilt.current) {
+      // The card at angle 0 faces the camera.
+      const turn = (group.current.rotation.y + tilt.current.rotation.y) / (Math.PI * 2);
+      next = THREE.MathUtils.euclideanModulo(Math.round(-turn * items.length), items.length);
+    }
+    if (next !== active.current) {
+      active.current = next;
+      onActive(next);
+    }
+
     const spin = Math.min(1, Math.abs(velocity.current) * 14);
     materials.forEach((m, i) => {
       const u = m.uniforms;
@@ -305,7 +320,7 @@ function Ring({ items, bg, onHover }: { items: HeroItem[]; bg: THREE.Color; onHo
 
   const setHover = (i: number | null) => {
     hovered.current = i;
-    onHover(i);
+    onPointing(i !== null);
   };
 
   const aspect = size.width / size.height;
@@ -417,7 +432,7 @@ function Dust({ color }: { color: THREE.Color }) {
   );
 }
 
-export default function HeroScene({ items, onHover }: { items: HeroItem[]; onHover: (index: number | null) => void }) {
+export default function HeroScene({ items, onActive }: { items: HeroItem[]; onActive: OnActive }) {
   const { resolvedTheme } = useTheme();
   const wrapper = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
@@ -456,14 +471,7 @@ export default function HeroScene({ items, onHover }: { items: HeroItem[]; onHov
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
         <Wordmark color={colors.ink} />
-        <Ring
-          items={items}
-          bg={colors.bg}
-          onHover={(i) => {
-            setPointing(i !== null);
-            onHover(i);
-          }}
-        />
+        <Ring items={items} bg={colors.bg} onActive={onActive} onPointing={setPointing} />
         <Dust color={colors.gold} />
       </Canvas>
     </div>
