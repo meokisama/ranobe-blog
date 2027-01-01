@@ -1,13 +1,13 @@
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
+import SectionHead from "@/components/home/section-head";
 import { Reveal } from "@/components/ui/reveal";
-import { SectionHead } from "@/components/home/latest";
 import { AUTHORS } from "@/lib/site";
 
-export default function Authors({ counts, index = "04" }: { counts: Record<string, number>; index?: string }) {
+export default function Authors({ counts }: { counts: Record<string, number> }) {
   return (
     <section id="tac-gia" className="gutter scroll-mt-24 pt-24 md:pt-36">
-      <SectionHead index={index} jp="筆者" title="Người chấp bút" />
+      <SectionHead jp="筆者" title="Người chấp bút" />
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">
         {AUTHORS.map((author, i) => (
@@ -27,14 +27,9 @@ export default function Authors({ counts, index = "04" }: { counts: Record<strin
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/35" />
 
-              <div className="relative flex items-start justify-between">
-                <span className="label">
-                  {String(i + 1).padStart(2, "0")} <span className="text-white/50">/ 02</span>
-                </span>
-                <span className="grid size-12 place-items-center rounded-full border border-white/30 backdrop-blur-sm transition-all duration-500 ease-out-expo group-hover:border-accent group-hover:bg-accent">
-                  <ArrowUpRight className="size-5 transition-transform duration-500 ease-out-expo group-hover:rotate-45" strokeWidth={1.5} />
-                </span>
-              </div>
+              <span className="relative grid size-12 place-items-center self-end rounded-full border border-white/30 backdrop-blur-sm transition-all duration-500 ease-out-expo group-hover:border-accent group-hover:bg-accent">
+                <ArrowUpRight className="size-5 transition-transform duration-500 ease-out-expo group-hover:rotate-45" strokeWidth={1.5} />
+              </span>
 
               <div className="relative">
                 <div className="flex items-center gap-4">
@@ -48,7 +43,7 @@ export default function Authors({ counts, index = "04" }: { counts: Record<strin
                   <div>
                     <p className="display text-4xl italic md:text-5xl">{author.username}</p>
                     <p className="label mt-2 text-white/60">
-                      a.k.a {author.nickname} · {counts[author.username] ?? 0} bài viết
+                      a.k.a {author.nickname} / {counts[author.username] ?? 0} bài viết
                     </p>
                   </div>
                 </div>

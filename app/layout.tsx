@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Literata, Be_Vietnam_Pro, JetBrains_Mono, Shippori_Mincho } from "next/font/google";
+import { Fraunces, Literata, Be_Vietnam_Pro, Shippori_Mincho } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { ThemeProvider } from "next-themes";
 import { SITE } from "@/lib/site";
@@ -22,14 +22,8 @@ const literata = Literata({
 
 const beVietnam = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
-  weight: ["300", "400", "500", "600"],
+  weight: ["400", "500"],
   variable: "--font-be-vietnam",
-  display: "swap",
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin", "vietnamese"],
-  variable: "--font-jetbrains",
   display: "swap",
 });
 
@@ -74,7 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${fraunces.variable} ${literata.variable} ${beVietnam.variable} ${jetbrains.variable} ${shippori.variable}`}
+      className={`${fraunces.variable} ${literata.variable} ${beVietnam.variable} ${shippori.variable}`}
     >
       <body>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>

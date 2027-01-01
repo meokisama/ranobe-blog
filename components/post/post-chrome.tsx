@@ -3,15 +3,14 @@
 import { useRef } from "react";
 import Image from "next/image";
 import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import { EASE_OUT_EXPO } from "@/lib/utils";
 
-/** A hairline along the top of the viewport that fills as the article is read. */
 export function ReadingProgress() {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
   return <motion.div style={{ scaleX }} className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-accent" />;
 }
 
-/** The cover: unveils with a clip wipe, then drifts slower than the page. */
 export function PostCover({ src, alt, jp }: { src: string; alt: string; jp?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
@@ -22,17 +21,17 @@ export function PostCover({ src, alt, jp }: { src: string; alt: string; jp?: str
       ref={ref}
       initial={{ clipPath: "inset(100% 0 0 0)" }}
       animate={{ clipPath: "inset(0% 0 0 0)" }}
-      transition={{ duration: 1.5, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 1.5, delay: 0.35, ease: EASE_OUT_EXPO }}
       className="relative aspect-[4/3] overflow-hidden rounded-sm bg-surface md:aspect-[21/10]"
     >
       <motion.div style={{ y }} className="absolute inset-[-12%_0]">
         <motion.div
           initial={{ scale: 1.25 }}
           animate={{ scale: 1 }}
-          transition={{ duration: 2, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 2, delay: 0.35, ease: EASE_OUT_EXPO }}
           className="absolute inset-0"
         >
-          <Image src={src} alt={alt} fill priority sizes="100vw" quality={90} className="object-cover" />
+          <Image src={src} alt={alt} fill preload sizes="100vw" quality={90} className="object-cover" />
         </motion.div>
       </motion.div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/20" />

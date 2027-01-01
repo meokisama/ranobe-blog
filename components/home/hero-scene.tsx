@@ -5,17 +5,13 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { optimized } from "@/lib/utils";
 
 export type HeroItem = { slug: string; title: string; thumbnail: string };
 
 const RADIUS = 4.4;
-// Twelve cards must fit the circumference (2πR ≈ 27.6) with a gap between them:
-// cards sharing the cylinder wall would z-fight wherever they overlap.
+// Twelve cards must fit the circumference (2πR ≈ 27.6) with gaps: where two overlap, they z-fight.
 const CARD_W = 2.16;
 const CARD_H = 1.44;
-
-/* ───────────── Shaders ───────────── */
 
 const cardVertex = /* glsl */ `
   uniform float uTime;
@@ -26,7 +22,6 @@ const cardVertex = /* glsl */ `
   void main() {
     vUv = uv;
     vec3 p = position;
-    // A gentle float, plus a ripple that grows with spin speed.
     p.y += sin(uTime * 0.7 + uPhase) * 0.06;
     p.y += sin(uv.x * 3.1416 + uTime * 2.0 + uPhase) * uSpin * 0.22;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -56,7 +51,7 @@ const cardFragment = /* glsl */ `
     vec2 uv = vUv;
     if (!gl_FrontFacing) uv.x = 1.0 - uv.x;
 
-    // Rounded corners, anti-aliased through alpha-to-coverage.
+    // The soft edge only shows because the material has alphaToCoverage on.
     vec2 p = (vUv - 0.5) * vec2(uCardAspect, 1.0);
     float d = roundedBox(p, vec2(uCardAspect, 1.0) * 0.5, 0.045);
     float alpha = 1.0 - smoothstep(-0.004, 0.004, d);
@@ -69,7 +64,6 @@ const cardFragment = /* glsl */ `
 
     vec3 color = texture2D(uMap, uv).rgb;
 
-    // The far side of the ring fades to the page colour.
     float fog = smoothstep(uNear, uFar, vDepth);
     float back = gl_FrontFacing ? 0.0 : 1.0;
     float luma = dot(color, vec3(0.299, 0.587, 0.114));
@@ -77,7 +71,6 @@ const cardFragment = /* glsl */ `
     color = mix(color, uBg, clamp(fog * 0.82 + back * 0.12, 0.0, 0.9));
     color += uHover * 0.05;
 
-    // Thin inner frame.
     float frame = smoothstep(-0.022, -0.016, d);
     color = mix(color, mix(color, vec3(1.0), 0.35), frame * (1.0 - back));
 
@@ -116,14 +109,10 @@ const dustFragment = /* glsl */ `
   }
 `;
 
-/* ───────────── Helpers ───────────── */
-
-function cssColor(name: string, fallback: string) {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return new THREE.Color(v || fallback);
+function cssVar(name: string) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-/** A strip of a cylinder wall, facing outward. */
 function makeCardGeometry() {
   const geo = new THREE.PlaneGeometry(CARD_W, CARD_H, 24, 1);
   const pos = geo.attributes.position;
@@ -135,15 +124,14 @@ function makeCardGeometry() {
   return geo;
 }
 
-/** The wordmark drawn into a texture, so it can sit inside the ring: covers pass behind and in front of it. */
+/** A texture rather than HTML text, so that covers can pass in front of it. */
 function useWordmarkTexture(color: string) {
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     let created: THREE.CanvasTexture | null = null;
-    const family = getComputedStyle(document.documentElement).getPropertyValue("--font-fraunces").trim() || "serif";
-    const font = `italic 300 560px ${family}`;
+    const font = `italic 300 560px ${cssVar("--font-fraunces")}`;
 
     const draw = () => {
       if (cancelled) return;
@@ -155,7 +143,7 @@ function useWordmarkTexture(color: string) {
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = color;
-      (ctx as unknown as { letterSpacing: string }).letterSpacing = "-26px";
+      ctx.letterSpacing = "-26px";
       const w = ctx.measureText("Ranobe").width;
       const s = Math.min(1, 1960 / w);
       ctx.translate(1024, 520);
@@ -177,19 +165,9 @@ function useWordmarkTexture(color: string) {
   return texture;
 }
 
-/* ───────────── Scene ───────────── */
-
 type Pointer = { x: number; y: number; dragging: boolean; lastX: number; moved: number };
 
-function Ring({
-  items,
-  colors,
-  onHover,
-}: {
-  items: HeroItem[];
-  colors: { bg: THREE.Color };
-  onHover: (index: number | null) => void;
-}) {
+function Ring({ items, bg, onHover }: { items: HeroItem[]; bg: THREE.Color; onHover: (index: number | null) => void }) {
   const router = useRouter();
   const { gl, size } = useThree();
   const group = useRef<THREE.Group>(null);
@@ -230,14 +208,14 @@ function Ring({
     [items],
   );
 
-  // Textures stream in one by one; each card fades up from the page colour.
   const loaded = useRef<boolean[]>([]);
   useEffect(() => {
     const loader = new THREE.TextureLoader();
     const textures: THREE.Texture[] = [];
     loaded.current = items.map(() => false);
     items.forEach((item, i) => {
-      loader.load(optimized(item.thumbnail, 640), (tex) => {
+      // The optimiser answers 400 to a width or quality that next.config.mjs doesn't allow.
+      loader.load(`/_next/image?url=${encodeURIComponent(item.thumbnail)}&w=640&q=75`, (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
         textures.push(tex);
@@ -253,10 +231,9 @@ function Ring({
   }, [items, materials, gl]);
 
   useEffect(() => {
-    materials.forEach((m) => m.uniforms.uBg.value.copy(colors.bg));
-  }, [materials, colors]);
+    materials.forEach((m) => m.uniforms.uBg.value.copy(bg));
+  }, [materials, bg]);
 
-  // Drag to spin, move to tilt.
   useEffect(() => {
     const el = gl.domElement;
     const p = pointer.current;
@@ -292,7 +269,6 @@ function Ring({
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
-    // Scrolling the page nudges the ring.
     const sy = window.scrollY;
     velocity.current += (sy - lastScroll.current) * 0.00012;
     lastScroll.current = sy;
@@ -332,7 +308,6 @@ function Ring({
     onHover(i);
   };
 
-  // Narrow screens see the ring from further away so more of it fits.
   const aspect = size.width / size.height;
   const fit = THREE.MathUtils.clamp(aspect / 1.35, 0.62, 1);
 
@@ -398,7 +373,7 @@ function Dust({ color }: { color: THREE.Color }) {
     const positions = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const seeds = new Float32Array(count);
-    // Deterministic pseudo-random so server and client agree and renders are stable.
+    // Seeded, because React doesn't allow Math.random() during render.
     let s = 7;
     const rand = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
     for (let i = 0; i < count; i++) {
@@ -442,13 +417,7 @@ function Dust({ color }: { color: THREE.Color }) {
   );
 }
 
-export default function HeroScene({
-  items,
-  onHover,
-}: {
-  items: HeroItem[];
-  onHover: (index: number | null) => void;
-}) {
+export default function HeroScene({ items, onHover }: { items: HeroItem[]; onHover: (index: number | null) => void }) {
   const { resolvedTheme } = useTheme();
   const wrapper = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
@@ -463,9 +432,9 @@ export default function HeroScene({
     // Read the palette after the theme class has been applied.
     const id = requestAnimationFrame(() => {
       setColors({
-        bg: cssColor("--bg", "#0b0a0d"),
-        ink: getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#efe8db",
-        gold: cssColor(resolvedTheme === "light" ? "--accent" : "--gold", "#e6b35c"),
+        bg: new THREE.Color(cssVar("--bg")),
+        ink: cssVar("--ink"),
+        gold: new THREE.Color(cssVar(resolvedTheme === "light" ? "--accent" : "--gold")),
       });
     });
     return () => cancelAnimationFrame(id);
@@ -489,7 +458,7 @@ export default function HeroScene({
         <Wordmark color={colors.ink} />
         <Ring
           items={items}
-          colors={colors}
+          bg={colors.bg}
           onHover={(i) => {
             setPointing(i !== null);
             onHover(i);

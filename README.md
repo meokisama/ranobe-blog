@@ -20,8 +20,6 @@ Reviews, essays and side stories on modern Japanese fiction
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-16120e?style=flat-square&logo=tailwindcss&logoColor=f1ebde)](https://tailwindcss.com)
 [![Three.js](https://img.shields.io/badge/Three.js-16120e?style=flat-square&logo=threedotjs&logoColor=f1ebde)](https://threejs.org)
 [![MDX](https://img.shields.io/badge/MDX-16120e?style=flat-square&logo=mdx&logoColor=f1ebde)](https://mdxjs.com)
-[![Keystatic](https://img.shields.io/badge/Keystatic-d6361b?style=flat-square)](https://keystatic.com)
-
 </div>
 
 <br>
@@ -40,7 +38,7 @@ Every post is an MDX file in this repo. No database, no backend.
 - **Sakura splash**: falling petals, once per session.
 - **`Ctrl` `K` search**: full-text and accent-insensitive, including Japanese titles and romaji.
 - **Reading view**: cover wipe, parallax, reading progress and a series info card.
-- **Built-in CMS**: Keystatic at `/keystatic` writes straight to MDX.
+- **Images in git**: kept in `public/posts/<slug>/`. Run `yarn images` to compress new ones before committing.
 
 <br>
 
@@ -52,7 +50,7 @@ Every post is an MDX file in this repo. No database, no backend.
 
 <br>
 
-Two themes, one set of tokens: **Kami** (紙, paper) and **Yoru** (夜, night). Set in Fraunces, Literata, Be Vietnam Pro, JetBrains Mono and Shippori Mincho.
+Two themes, one set of tokens: **Kami** (紙, paper) and **Yoru** (夜, night). Set in Fraunces, Literata, Be Vietnam Pro and Shippori Mincho.
 
 <br>
 

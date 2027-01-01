@@ -1,54 +1,32 @@
 "use client";
 
 import { motion } from "motion/react";
-import { cn } from "@/lib/utils";
+import { cn, EASE_OUT_EXPO } from "@/lib/utils";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
+type RevealProps = { children: React.ReactNode; className?: string; delay?: number; as?: "div" | "li" };
 
-/** Fades and lifts its children into place the first time they scroll into view. */
-export function Reveal({
-  children,
-  className,
-  delay = 0,
-  y = 28,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  delay?: number;
-  y?: number;
-}) {
+export function Reveal({ children, className, delay = 0, as = "div" }: RevealProps) {
+  const Tag = motion[as];
   return (
-    <motion.div
+    <Tag
       className={className}
-      initial={{ opacity: 0, y }}
+      initial={{ opacity: 0, y: 28 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      transition={{ duration: 1, delay, ease: EASE }}
+      transition={{ duration: 1, delay, ease: EASE_OUT_EXPO }}
     >
       {children}
-    </motion.div>
+    </Tag>
   );
 }
 
-/** Splits text into words that rise out of a clipped line, one after another. */
-export function SplitWords({
-  text,
-  className,
-  delay = 0,
-  stagger = 0.045,
-  onView = true,
-}: {
-  text: string;
-  className?: string;
-  delay?: number;
-  stagger?: number;
-  /** Animate when scrolled into view (default) or immediately on mount. */
-  onView?: boolean;
-}) {
+type SplitWordsProps = { text: string; delay?: number; stagger?: number; onView?: boolean };
+
+export function SplitWords({ text, delay = 0, stagger = 0.045, onView = true }: SplitWordsProps) {
   const words = text.split(" ");
   const visible = { y: "0%", rotate: 0 };
   return (
-    <span className={cn("inline", className)} aria-label={text}>
+    <span aria-label={text}>
       {words.map((word, i) => (
         <span
           key={i}
@@ -62,7 +40,7 @@ export function SplitWords({
             className="inline-block origin-bottom-left will-change-transform"
             initial={{ y: "115%", rotate: 4 }}
             {...(onView ? { whileInView: visible, viewport: { once: true, margin: "0px 0px -8% 0px" } } : { animate: visible })}
-            transition={{ duration: 1.1, delay: delay + i * stagger, ease: EASE }}
+            transition={{ duration: 1.1, delay: delay + i * stagger, ease: EASE_OUT_EXPO }}
           >
             {word}
           </motion.span>

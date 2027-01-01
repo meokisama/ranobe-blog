@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
 
-/** The hanko seal: a vermilion stamp carrying ラ (ra). */
 export function Seal({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn("size-8", className)} aria-hidden>
@@ -14,10 +13,6 @@ export function Seal({ className }: { className?: string }) {
   );
 }
 
-export function Wordmark({ className }: { className?: string }) {
-  return (
-    <span className={cn("display text-[1.45rem] italic leading-none tracking-[-0.04em]", className)}>
-      Ranobe
-    </span>
-  );
+export function Wordmark() {
+  return <span className="display text-[1.45rem] italic leading-none tracking-[-0.04em]">Ranobe</span>;
 }

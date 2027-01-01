@@ -5,23 +5,23 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { CornerDownLeft, Search } from "lucide-react";
-import { cn, formatDate, removeAccents } from "@/lib/utils";
+import type { SearchEntry } from "@/lib/posts";
+import { useScrollLock } from "@/lib/scroll-lock";
+import { cn, EASE_OUT_EXPO, formatDate, removeAccents } from "@/lib/utils";
 
-type Entry = {
-  slug: string;
-  title: string;
-  category: string;
-  date: string;
-  thumbnail: string;
-  t: string;
-  d: string;
-  c: string;
-};
+let indexPromise: Promise<SearchEntry[]> | null = null;
 
-let indexPromise: Promise<Entry[]> | null = null;
-const loadIndex = () => (indexPromise ??= fetch("/posts.json").then((r) => r.json()));
+function loadIndex() {
+  return (indexPromise ??= fetch("/posts.json")
+    .then((r) => r.json())
+    .catch(() => {
+      // Dropped, so that opening the search again retries.
+      indexPromise = null;
+      return [];
+    }));
+}
 
-function search(index: Entry[], query: string): Entry[] {
+function search(index: SearchEntry[], query: string): SearchEntry[] {
   const terms = removeAccents(query).split(/\s+/).filter(Boolean);
   if (!terms.length) return index.slice(0, 6);
 
@@ -47,7 +47,7 @@ export default function SearchPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [index, setIndex] = useState<Entry[]>([]);
+  const [index, setIndex] = useState<SearchEntry[]>([]);
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -73,15 +73,15 @@ export default function SearchPalette() {
     };
   }, []);
 
+  useScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
-    loadIndex().then(setIndex).catch(() => {});
+    loadIndex().then(setIndex);
+    // On a touch screen, focus raises the keyboard over the results.
+    if (!window.matchMedia("(hover: hover)").matches) return;
     const t = setTimeout(() => inputRef.current?.focus(), 50);
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      clearTimeout(t);
-      document.documentElement.style.overflow = "";
-    };
+    return () => clearTimeout(t);
   }, [open]);
 
   const results = useMemo(() => search(index, query), [index, query]);
@@ -125,7 +125,7 @@ export default function SearchPalette() {
             initial={{ y: 24, scale: 0.98 }}
             animate={{ y: 0, scale: 1 }}
             exit={{ y: 12, scale: 0.98 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
             className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_40px_120px_-20px_rgba(0,0,0,0.55)]"
           >
             <div className="flex items-center gap-3 border-b border-line px-5">
@@ -139,7 +139,7 @@ export default function SearchPalette() {
                 }}
                 onKeyDown={onKeyDown}
                 placeholder="Tìm tựa truyện, tác giả, nhà xuất bản…"
-                className="h-16 w-full bg-transparent font-display text-xl outline-none focus-visible:outline-none placeholder:text-muted/70"
+                className="h-16 w-full bg-transparent font-display text-xl placeholder:text-muted/70"
               />
               <kbd className="label rounded border border-line px-1.5 py-1 text-muted">Esc</kbd>
             </div>
@@ -153,16 +153,16 @@ export default function SearchPalette() {
                   type="button"
                   onMouseEnter={() => setActive(i)}
                   onClick={() => go(r.slug)}
-                  className={cn("flex w-full items-center gap-4 rounded-xl p-2.5 text-left transition-colors", i === active && "bg-ink/[0.07]")}
+                  className={cn("flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors", i === active && "bg-ink/[0.07]")}
                 >
-                  <Image src={r.thumbnail} alt="" width={96} height={64} className="h-14 w-20 shrink-0 rounded-md object-cover" />
+                  <Image src={r.thumbnail} alt="" width={96} height={64} className="h-14 w-16 shrink-0 rounded-md object-cover sm:w-20" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-display text-[1.05rem]">{r.title}</span>
-                    <span className="label mt-1.5 block text-muted">
-                      {r.category} · {formatDate(r.date)}
+                    <span className="label mt-1.5 block truncate text-muted">
+                      {r.category} / {formatDate(r.date)}
                     </span>
                   </span>
-                  <CornerDownLeft className={cn("mr-2 size-4 shrink-0 text-accent transition-opacity", i === active ? "opacity-100" : "opacity-0")} />
+                  <CornerDownLeft className={cn("mr-2 hidden size-4 shrink-0 text-accent transition-opacity sm:block", i === active ? "opacity-100" : "opacity-0")} />
                 </button>
               ))}
               {query && index.length > 0 && results.length === 0 && (

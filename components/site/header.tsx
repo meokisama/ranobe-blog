@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
 import { Search } from "lucide-react";
 import { Seal, Wordmark } from "@/components/site/logo";
-import { CATEGORIES, CHAPTER_NUMERALS } from "@/lib/site";
-import { cn } from "@/lib/utils";
+import { useScrollLock } from "@/lib/scroll-lock";
+import { CATEGORIES } from "@/lib/site";
+import { cn, EASE_OUT_EXPO } from "@/lib/utils";
 
 const NAV = [
   { href: "/blog", label: "Thư viện", jp: "書庫" },
@@ -16,18 +17,18 @@ const NAV = [
   { href: "/#tac-gia", label: "Tác giả", jp: "筆者" },
 ];
 
-export function openSearch() {
+function openSearch() {
   window.dispatchEvent(new Event("ranobe:search"));
 }
 
-function ThemeToggle({ className }: { className?: string }) {
+function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   return (
     <button
       type="button"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       aria-label="Đổi giao diện sáng / tối"
-      className={cn("group relative grid size-10 place-items-center rounded-full border border-line transition-colors hover:border-ink", className)}
+      className="group grid size-10 place-items-center rounded-full border border-line transition-colors hover:border-ink"
     >
       <span className="font-jp text-[15px] leading-none transition-transform duration-500 group-hover:rotate-[20deg] dark:hidden">紙</span>
       <span className="hidden font-jp text-[15px] leading-none transition-transform duration-500 group-hover:-rotate-[20deg] dark:block">夜</span>
@@ -48,18 +49,13 @@ export default function Header() {
     setHidden(y > 240 && y > prev);
   });
 
-  useEffect(() => {
-    document.documentElement.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.documentElement.style.overflow = "";
-    };
-  }, [open]);
+  useScrollLock(open);
 
   return (
     <>
       <motion.header
         animate={{ y: hidden && !open ? "-110%" : "0%" }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
         className="fixed inset-x-0 top-0 z-50"
       >
         <div
@@ -75,7 +71,7 @@ export default function Header() {
 
           <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-9 md:flex">
             {NAV.map((item) => {
-              const active = item.href === "/blog" ? pathname === "/blog" : pathname.startsWith(item.href) && !item.href.includes("#");
+              const active = item.href === "/blog" ? pathname === "/blog" : pathname.startsWith(item.href);
               return (
                 <Link key={item.href} href={item.href} className="group relative flex items-baseline gap-1.5 py-2 text-[0.9rem]">
                   <span className={cn("font-jp text-[0.7rem] transition-colors", active ? "text-accent" : "text-muted group-hover:text-accent")}>
@@ -90,13 +86,16 @@ export default function Header() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={openSearch}
+              onClick={() => {
+                setOpen(false);
+                openSearch();
+              }}
               className="group flex h-10 items-center gap-2.5 rounded-full border border-line px-3 transition-colors hover:border-ink md:pr-2"
               aria-label="Tìm kiếm"
             >
               <Search className="size-4" strokeWidth={1.5} />
               <span className="hidden text-[0.82rem] text-muted transition-colors group-hover:text-ink md:block">Tìm kiếm</span>
-              <kbd className="label hidden rounded-full border border-line px-2 py-1.5 text-[0.6rem] text-muted md:block">Ctrl K</kbd>
+              <kbd className="label hidden rounded-full border border-line px-2 py-1 text-[0.75rem] text-muted md:block">Ctrl K</kbd>
             </button>
             <ThemeToggle />
             <button
@@ -119,7 +118,7 @@ export default function Header() {
             initial={{ clipPath: "inset(0 0 100% 0)" }}
             animate={{ clipPath: "inset(0 0 0% 0)" }}
             exit={{ clipPath: "inset(0 0 100% 0)" }}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
             className="gutter fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-bg pb-8 pt-24 md:hidden"
           >
             <nav className="flex flex-col">
@@ -128,7 +127,7 @@ export default function Header() {
                   key={item.href}
                   initial={{ y: 40, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.15 + i * 0.07, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ delay: 0.15 + i * 0.07, duration: 0.7, ease: EASE_OUT_EXPO }}
                 >
                   <Link href={item.href} onClick={() => setOpen(false)} className="flex items-baseline justify-between border-b border-line py-5">
                     <span className="display text-5xl">{item.label}</span>
@@ -139,9 +138,8 @@ export default function Header() {
             </nav>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-10 grid gap-3">
               <p className="label text-muted">Chuyên mục</p>
-              {CATEGORIES.map((c, i) => (
-                <Link key={c.slug} href={`/blog/category/${c.slug}`} onClick={() => setOpen(false)} className="flex items-baseline gap-3 text-lg">
-                  <span className="font-jp text-sm text-accent">第{CHAPTER_NUMERALS[i]}章</span>
+              {CATEGORIES.map((c) => (
+                <Link key={c.slug} href={`/blog/category/${c.slug}`} onClick={() => setOpen(false)} className="text-lg">
                   {c.name}
                 </Link>
               ))}

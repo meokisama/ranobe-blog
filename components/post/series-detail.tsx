@@ -1,5 +1,20 @@
 import { ArrowUpRight } from "lucide-react";
-import type { SeriesDetail as Detail } from "@/lib/posts";
+
+type Field =
+  | "jp"
+  | "vn"
+  | "romaji"
+  | "publisher"
+  | "author"
+  | "illustrator"
+  | "release"
+  | "category"
+  | "volume"
+  | "en_trans"
+  | "en_trans_url"
+  | "vi_trans"
+  | "vi_trans_url"
+  | "safety";
 
 function Translation({ label, url }: { label?: string; url?: string }) {
   if (!label) return null;
@@ -20,10 +35,7 @@ function Translation({ label, url }: { label?: string; url?: string }) {
   );
 }
 
-/** The light-novel index card. Props are flat so Keystatic can author it as an
- *  inline MDX block: `<SeriesDetail jp="…" vn="…" … />`. */
-export default function SeriesDetail(props: Partial<Detail>) {
-  const d = props;
+export default function SeriesDetail(d: Partial<Record<Field, string>>) {
   const rows = [
     { label: "Romaji", value: d.romaji },
     { label: "NXB", value: d.publisher },
@@ -35,12 +47,11 @@ export default function SeriesDetail(props: Partial<Detail>) {
   ].filter((r) => r.value);
 
   return (
-    <aside className="not-prose relative !my-12 !max-w-[46rem] overflow-hidden rounded-sm border border-line bg-surface font-sans md:!my-16">
+    <aside className="relative !my-12 !max-w-[46rem] overflow-hidden rounded-sm border border-line bg-surface font-sans md:!my-16">
       <div className="flex items-stretch">
-        {/* Spine */}
         <div className="flex w-12 shrink-0 flex-col items-center justify-between bg-accent py-4 text-white md:w-14">
           <span className="font-jp text-lg font-bold">ラ</span>
-          <span className="vertical-rl label text-[0.6rem] text-white/85">Thẻ thư mục</span>
+          <span className="vertical-rl label text-[0.75rem] text-white/85">Thẻ thư mục</span>
         </div>
 
         <div className="min-w-0 flex-1 p-5 md:p-8">
@@ -70,7 +81,7 @@ export default function SeriesDetail(props: Partial<Detail>) {
 
           {d.safety && (
             <div className="mt-6 flex gap-3 border-t border-dashed border-line pt-5">
-              <span className="label mt-0.5 shrink-0 self-start whitespace-nowrap rounded-full border border-gold px-2 py-1 text-[0.6rem] text-gold">Độ an toàn</span>
+              <span className="label mt-0.5 shrink-0 self-start whitespace-nowrap rounded-full border border-gold px-2.5 py-1 text-[0.75rem] text-gold">Độ an toàn</span>
               <p className="font-serif text-[0.95rem] italic leading-relaxed text-ink">{d.safety}</p>
             </div>
           )}

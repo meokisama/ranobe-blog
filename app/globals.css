@@ -2,8 +2,6 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ───────────── Tokens ─────────────
-   Kami (紙, paper) is the light theme, Yoru (夜, night) the dark one. */
 :root {
   --bg: #f1ebde;
   --surface: #f8f4ea;
@@ -40,13 +38,12 @@
   --font-display: var(--font-fraunces), "Times New Roman", serif;
   --font-serif: var(--font-literata), Georgia, serif;
   --font-sans: var(--font-be-vietnam), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-mono: ui-monospace, Consolas, monospace;
   --font-jp: var(--font-shippori), "Yu Mincho", "Hiragino Mincho ProN", serif;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
   --animate-marquee: marquee 40s linear infinite;
-  --animate-spin-slow: spin 24s linear infinite;
 
   @keyframes marquee {
     to {
@@ -55,7 +52,6 @@
   }
 }
 
-/* ───────────── Base ───────────── */
 html {
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
@@ -89,15 +85,13 @@ body {
   color: #fff;
 }
 
-/* Keyboard focus ring for links and buttons. Text fields are left out: they
-   show focus through their own container instead. */
 :where(a, button, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
-input:focus-visible,
-textarea:focus-visible {
+/* A text field shows focus on its container. */
+input:focus-visible {
   outline: none;
 }
 
@@ -110,13 +104,10 @@ button {
   cursor: pointer;
 }
 
-/* ───────────── Utilities ───────────── */
 @utility label {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
   line-height: 1.35;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 @utility vertical-rl {
@@ -155,7 +146,6 @@ button {
   }
 }
 
-/* Film grain laid over everything. */
 .grain {
   pointer-events: none;
   position: fixed;
@@ -188,7 +178,6 @@ button {
   }
 }
 
-/* The splash is hidden for visitors who already saw it this session. */
 [data-splash="seen"] .splash {
   display: none;
 }
@@ -203,7 +192,6 @@ button {
   }
 }
 
-/* ───────────── Article typography ───────────── */
 .article {
   font-family: var(--font-serif);
   font-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.25rem);
@@ -255,11 +243,6 @@ button {
 }
 .article a:hover {
   color: var(--accent);
-}
-
-/* Inline labels authored with Tailwind colour classes in the posts. */
-.article > p span[class] {
-  color: var(--ink);
 }
 
 .article h1,
@@ -315,8 +298,6 @@ button {
   list-style: decimal;
 }
 .article ol > li::marker {
-  font-family: var(--font-mono);
-  font-size: 0.8em;
   color: var(--accent);
 }
 .article li {

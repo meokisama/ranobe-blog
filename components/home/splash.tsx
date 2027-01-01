@@ -1,155 +1,57 @@
 "use client";
-import { motion } from "motion/react";
-import Image from "next/image";
+
+import { useEffect } from "react";
 import { Playfair_Display } from "next/font/google";
-import { useEffect, useRef, useState } from "react";
-import { SPLASH_SEEN_KEY, markSplashRevealed } from "@/lib/splash";
+import Image from "next/image";
+import { motion } from "motion/react";
+import { useScrollLock } from "@/lib/scroll-lock";
+import { SPLASH_SEEN_KEY, startSplash, useSplashPhase } from "@/lib/splash";
 
 const playfair = Playfair_Display({ subsets: ["vietnamese"], display: "swap" });
 
-export default function SplashScreen() {
-  const [shouldUnmount, setShouldUnmount] = useState(false);
-  const seen = useRef<boolean | null>(null);
+const PETALS = [
+  { src: "/hana_01.png", size: 300, width: "w-[150px] lg:w-[220px] xl:w-[300px]", fromY: 0, toY: "-300px", rotate: 0, delay: 5 },
+  { src: "/hana_01.png", size: 150, width: "w-18.75 lg:w-27.5 xl:w-37.5", fromY: "100px", toY: "100px", rotate: 0, delay: 6.1 },
+  { src: "/hana_02.png", size: 100, width: "w-12.5 lg:w-18.75 xl:w-25", fromY: "100px", toY: "0", rotate: 0, delay: 5.5 },
+  { src: "/hana_02.png", size: 180, width: "w-22.5 lg:w-33.75 xl:w-45", fromY: "400px", toY: "100px", rotate: 0, delay: 5.5 },
+  { src: "/hana_02.png", size: 200, width: "w-25 lg:w-37.5 xl:w-50", fromY: 0, toY: "-200px", rotate: 0, delay: 5.7 },
+  { src: "/hana_02.png", size: 100, width: "w-12.5 lg:w-18.75 xl:w-25", fromY: 0, toY: "-200px", rotate: 0, delay: 5.1 },
+  { src: "/hana_02.png", size: 100, width: "w-12.5 lg:w-18.75 xl:w-25", fromY: 0, toY: "-200px", rotate: 0, delay: 6.3 },
+  { src: "/hana_03.png", size: 230, width: "w-27.5 lg:w-45 xl:w-57.5", fromY: 0, toY: "-200px", rotate: 30, delay: 5.3 },
+  { src: "/hana_03.png", size: 220, width: "w-25 lg:w-40 xl:w-55", fromY: 0, toY: "-200px", rotate: 0, delay: 6 },
+  { src: "/hana_03.png", size: 120, width: "w-15 lg:w-22.5 xl:w-30", fromY: "100px", toY: "0", rotate: 0, delay: 6.5 },
+  { src: "/hana_04.png", size: 180, width: "w-22.5 lg:w-33.75 xl:w-45", fromY: "400px", toY: "100px", rotate: 0, delay: 5.2 },
+  { src: "/hana_04.png", size: 200, width: "w-25 lg:w-37.5 xl:w-50", fromY: 0, toY: "-100px", rotate: 0, delay: 5.7 },
+];
 
-  useEffect(() => {
-    // Decide once. In development React runs effects twice, and the second
-    // run must not read the flag the first one just wrote.
-    if (seen.current === null) {
-      seen.current = sessionStorage.getItem(SPLASH_SEEN_KEY) === "1";
-      sessionStorage.setItem(SPLASH_SEEN_KEY, "1");
-    }
-    if (seen.current) {
-      markSplashRevealed();
-      const id = setTimeout(() => setShouldUnmount(true), 0);
-      return () => clearTimeout(id);
-    }
+export default function Splash() {
+  const done = useSplashPhase() === "done";
 
-    document.body.style.position = "fixed";
-    document.body.style.width = "100vw";
-    // Start the hero's 3D scene just before the white fades, so it doesn't render behind the splash.
-    const revealId = setTimeout(markSplashRevealed, 6400);
-    const timeoutId = setTimeout(() => {
-      document.body.style.position = "";
-      document.body.style.width = "";
-      setShouldUnmount(true);
-    }, 9000);
+  useEffect(startSplash, []);
+  useScrollLock(!done);
 
-    return () => {
-      clearTimeout(revealId);
-      clearTimeout(timeoutId);
-      document.body.style.position = "";
-      document.body.style.width = "";
-    };
-  }, []);
+  if (done) return null;
 
-  return shouldUnmount ? null : (
+  return (
     <div className="splash h-screen w-full select-none pointer-events-none fixed inset-0 overflow-hidden z-5000">
-      {/* Hide the splash before first paint for visitors who already saw it. */}
+      {/* Runs before first paint, so a visitor who already saw the splash gets no flash of it. */}
       <script
         dangerouslySetInnerHTML={{
           __html: `try{if(sessionStorage.getItem("${SPLASH_SEEN_KEY}")==="1")document.documentElement.dataset.splash="seen"}catch(e){}`,
         }}
       />
       <div className="fixed inset-0 h-full w-full flex flex-col justify-center items-start translate-x-[-50vw] lg:translate-x-[-35vw] xl:translate-x-[-20vw] z-6000">
-        <motion.div
-          initial={{ x: 0, y: 0, rotate: 0 }}
-          animate={{ x: "150vw", y: "-300px", rotate: 180 }}
-          transition={{ duration: 2, delay: 5, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_01.png" alt="sakura flower petal" width={300} height={300} className="w-[150px] lg:w-[220px] xl:w-[300px] h-auto" />
-        </motion.div>
-        <motion.div
-          initial={{ x: 0, y: "100px", rotate: 0 }}
-          animate={{ x: "150vw", y: "100px", rotate: 180 }}
-          transition={{ duration: 2, delay: 6.1, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_01.png" alt="sakura flower petal" width={150} height={150} className="w-18.75 lg:w-27.5 xl:w-37.5 h-auto" />
-        </motion.div>
-
-        <motion.div
-          initial={{ x: 0, y: "100px", rotate: 0 }}
-          animate={{ x: "150vw", y: "0", rotate: 180 }}
-          transition={{ duration: 2, delay: 5.5, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_02.png" alt="sakura flower petal" width={100} height={100} className="w-12.5 lg:w-18.75 xl:w-25 h-auto" />
-        </motion.div>
-        <motion.div
-          initial={{ x: 0, y: "400px", rotate: 0 }}
-          animate={{ x: "150vw", y: "100px", rotate: 180 }}
-          transition={{ duration: 2, delay: 5.5, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_02.png" alt="sakura flower petal" width={180} height={180} className="w-22.5 lg:w-33.75 xl:w-45 h-auto" />
-        </motion.div>
-        <motion.div
-          initial={{ x: 0, y: 0, rotate: 0 }}
-          animate={{ x: "150vw", y: "-200px", rotate: 180 }}
-          transition={{ duration: 2, delay: 5.7, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_02.png" alt="sakura flower petal" width={200} height={200} className="w-25 lg:w-37.5 xl:w-50 h-auto" />
-        </motion.div>
-        <motion.div
-          initial={{ x: 0, y: 0, rotate: 0 }}
-          animate={{ x: "150vw", y: "-200px", rotate: 180 }}
-          transition={{ duration: 2, delay: 5.1, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_02.png" alt="sakura flower petal" width={100} height={100} className="w-12.5 lg:w-18.75 xl:w-25 h-auto" />
-        </motion.div>
-        <motion.div
-          initial={{ x: 0, y: 0, rotate: 0 }}
-          animate={{ x: "150vw", y: "-200px", rotate: 180 }}
-          transition={{ duration: 2, delay: 6.3, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_02.png" alt="sakura flower petal" width={100} height={100} className="w-12.5 lg:w-18.75 xl:w-25 h-auto" />
-        </motion.div>
-
-        <motion.div
-          initial={{ x: 0, y: 0, rotate: 30 }}
-          animate={{ x: "150vw", y: "-200px", rotate: 180 }}
-          transition={{ duration: 2, delay: 5.3, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_03.png" alt="sakura flower petal" width={230} height={230} className="w-27.5 lg:w-45 xl:w-57.5 h-auto" />
-        </motion.div>
-        <motion.div
-          initial={{ x: 0, y: 0, rotate: 0 }}
-          animate={{ x: "150vw", y: "-200px", rotate: 180 }}
-          transition={{ duration: 2, delay: 6, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_03.png" alt="sakura flower petal" width={220} height={220} className="w-25 lg:w-40 xl:w-55 h-auto" />
-        </motion.div>
-        <motion.div
-          initial={{ x: 0, y: "100px", rotate: 0 }}
-          animate={{ x: "150vw", y: "0", rotate: 180 }}
-          transition={{ duration: 2, delay: 6.5, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_03.png" alt="sakura flower petal" width={120} height={120} className="w-15 lg:w-22.5 xl:w-30 h-auto" />
-        </motion.div>
-
-        <motion.div
-          initial={{ x: 0, y: "400px", rotate: 0 }}
-          animate={{ x: "150vw", y: "100px", rotate: 180 }}
-          transition={{ duration: 2, delay: 5.2, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_04.png" alt="sakura flower petal" width={180} height={180} className="w-22.5 lg:w-33.75 xl:w-45 h-auto" />
-        </motion.div>
-        <motion.div
-          initial={{ x: 0, y: 0, rotate: 0 }}
-          animate={{ x: "150vw", y: "-100px", rotate: 180 }}
-          transition={{ duration: 2, delay: 5.7, ease: "easeIn" }}
-          className="fixed"
-        >
-          <Image src="/hana_04.png" alt="sakura flower petal" width={200} height={200} className="w-25 lg:w-37.5 xl:w-50 h-auto" />
-        </motion.div>
+        {PETALS.map((petal, i) => (
+          <motion.div
+            key={i}
+            initial={{ x: 0, y: petal.fromY, rotate: petal.rotate }}
+            animate={{ x: "150vw", y: petal.toY, rotate: 180 }}
+            transition={{ duration: 2, delay: petal.delay, ease: "easeIn" }}
+            className="fixed"
+          >
+            <Image src={petal.src} alt="sakura flower petal" width={petal.size} height={petal.size} className={`${petal.width} h-auto`} />
+          </motion.div>
+        ))}
       </div>
       <motion.div
         animate={{ opacity: 0 }}
@@ -160,9 +62,7 @@ export default function SplashScreen() {
           initial={{ opacity: 0, scale: 1.1 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 5, delay: 1 }}
-          style={{
-            willChange: "transform",
-          }}
+          className="will-change-transform"
         >
           Light Novel cất giấu nhiều điều <strong className="text-red-500">hơn</strong> bạn nghĩ...
         </motion.p>
@@ -170,9 +70,7 @@ export default function SplashScreen() {
           initial={{ opacity: 0, scale: 1.1 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 5, delay: 2.5 }}
-          style={{
-            willChange: "transform",
-          }}
+          className="will-change-transform"
         >
           Bạn thực sự đã <strong className="text-blue-500">hiểu hết</strong> những gì tác giả muốn truyền tải qua những trang sách?
         </motion.p>
@@ -182,7 +80,7 @@ export default function SplashScreen() {
         animate={{ opacity: 0 }}
         transition={{ duration: 2, delay: 7 }}
         className="w-full h-full bg-white"
-      ></motion.div>
+      />
     </div>
   );
 }

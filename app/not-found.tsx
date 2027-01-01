@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { Seal } from "@/components/site/logo";
+import { Seal, Wordmark } from "@/components/site/logo";
 
 export const metadata: Metadata = { title: "404: Trang này đã thất lạc" };
 
@@ -11,7 +11,7 @@ export default function NotFound() {
       <div className="grain" aria-hidden />
       <Link href="/" className="flex items-center gap-2.5" aria-label="Ranobe, trang chủ">
         <Seal />
-        <span className="display text-[1.45rem] italic">Ranobe</span>
+        <Wordmark />
       </Link>
 
       <div className="relative">
@@ -46,7 +46,7 @@ export default function NotFound() {
 
       <p className="label flex justify-between text-muted">
         <span>Lỗi 404</span>
-        <span className="font-jp text-[0.8rem] normal-case tracking-[0.3em]">ページが見つかりません</span>
+        <span className="font-jp text-[0.8rem] tracking-[0.3em]">ページが見つかりません</span>
       </p>
     </main>
   );

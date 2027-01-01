@@ -8,6 +8,14 @@ export const SITE = {
 
 export const CATEGORIES = [
   {
+    slug: "xa-hoi-tren-giay",
+    name: "Xã Hội Trên Giấy",
+    title: "Xã Hội Vận Hành Trên Giấy Như Thế Nào?",
+    kanji: "紙上",
+    description:
+      "Khám phá cách xã hội vận hành qua những câu chuyện, bối cảnh, chi tiết, nội dung được gửi gắm qua những trang giấy.",
+  },
+  {
     slug: "12-ngay-giang-sinh",
     name: "12 Ngày Giáng Sinh",
     title: "12 Ngày Light Novel Giáng Sinh",
@@ -22,14 +30,6 @@ export const CATEGORIES = [
     description: "Những câu chuyện chưa kể vì chưa kịp kể.",
   },
   {
-    slug: "xa-hoi-tren-giay",
-    name: "Xã Hội Trên Giấy",
-    title: "Xã Hội Vận Hành Trên Giấy Như Thế Nào?",
-    kanji: "紙上",
-    description:
-      "Khám phá cách xã hội vận hành qua những câu chuyện, bối cảnh, chi tiết, nội dung được gửi gắm qua những trang giấy.",
-  },
-  {
     slug: "phong-van",
     name: "Phỏng Vấn",
     title: "Phỏng Vấn",
@@ -37,10 +37,6 @@ export const CATEGORIES = [
     description: "Phỏng vấn các nhà xuất bản light novel Việt Nam.",
   },
 ] as const;
-
-export type Category = (typeof CATEGORIES)[number];
-
-export const CHAPTER_NUMERALS = ["一", "二", "三", "四", "五", "六"];
 
 export const AUTHORS = [
   {
@@ -63,17 +59,14 @@ export const AUTHORS = [
   },
 ] as const;
 
-export type Author = (typeof AUTHORS)[number];
-
-export function getAuthor(name?: string): Author | undefined {
-  if (!name) return undefined;
+export function getAuthor(name: string) {
   return AUTHORS.find((a) => a.username === name || a.nickname === name);
 }
 
-export function getCategoryByName(name?: string): Category | undefined {
+export function getCategoryByName(name: string) {
   return CATEGORIES.find((c) => c.name === name);
 }
 
-export function getCategoryBySlug(slug?: string): Category | undefined {
+export function getCategoryBySlug(slug: string) {
   return CATEGORIES.find((c) => c.slug === slug);
 }

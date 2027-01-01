@@ -59,9 +59,8 @@ export default function Footer() {
       </div>
 
       <div className="gutter label absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-3 pb-5 text-muted">
-        <span>© 2022-{new Date().getFullYear()} Ranobe</span>
-        <span className="font-jp text-[0.8rem] normal-case tracking-[0.3em]">ライトノベルを、語ろう。</span>
-        <span>Dựng bởi Meoki</span>
+        <span>© 2022-{new Date().getFullYear()} Meoki</span>
+        <span className="font-jp text-[0.8rem] tracking-[0.3em]">ライトノベルを、語ろう。</span>
       </div>
     </footer>
   );

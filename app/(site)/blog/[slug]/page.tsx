@@ -5,9 +5,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { PostCover, ReadingProgress } from "@/components/post/post-chrome";
+import ArrowLink from "@/components/ui/arrow-link";
 import { Reveal, SplitWords } from "@/components/ui/reveal";
-import { getAllPosts, getPost, getPostSlugs, type Post } from "@/lib/posts";
-import { CATEGORIES, CHAPTER_NUMERALS, SITE, getAuthor } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
+import { getAllPosts, getPost, getPostsByCategory, getPostSlugs, type Post } from "@/lib/posts";
+import { SITE, getAuthor } from "@/lib/site";
 import { formatDate, formatDateLong } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -21,19 +23,11 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = getPost((await params).slug);
   if (!post) return {};
+  const meta = pageMetadata({ path: `/blog/${post.slug}`, title: post.fullTitle, description: post.description, image: post.thumbnail });
   return {
-    title: post.fullTitle,
-    description: post.description,
+    ...meta,
     authors: { name: post.author },
-    alternates: { canonical: `/blog/${post.slug}` },
-    openGraph: {
-      title: post.fullTitle,
-      description: post.description,
-      type: "article",
-      publishedTime: post.date,
-      images: post.thumbnail,
-    },
-    twitter: { card: "summary_large_image", title: post.fullTitle, description: post.description, images: post.thumbnail },
+    openGraph: { ...meta.openGraph, type: "article", publishedTime: post.date },
   };
 }
 
@@ -46,7 +40,8 @@ function NeighbourCard({ post, direction }: { post: Post; direction: "prev" | "n
         alt=""
         fill
         sizes="(min-width: 768px) 50vw, 100vw"
-        className="object-cover opacity-0 transition-all duration-[1.2s] ease-out-expo group-hover:scale-105 group-hover:opacity-100"
+        // Only hovering shows the cover, and a lazy image with `display: none` is never downloaded.
+        className="hidden object-cover opacity-0 transition-all duration-[1.2s] ease-out-expo group-hover:scale-105 group-hover:opacity-100 [@media(hover:hover)]:block"
       />
       <div className="absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-700 group-hover:opacity-100" />
       <span className={`label relative flex items-center gap-2 text-muted transition-colors duration-500 group-hover:text-white/80 ${next ? "justify-end" : ""}`}>
@@ -55,7 +50,7 @@ function NeighbourCard({ post, direction }: { post: Post; direction: "prev" | "n
         {next && <ArrowRight className="size-4 transition-transform duration-500 ease-out-expo group-hover:translate-x-1" />}
       </span>
       <span className={`relative ${next ? "text-right" : ""}`}>
-        <span className="label text-accent">{post.kicker || post.category}</span>
+        <span className="label text-accent">{post.label}</span>
         <span className="display mt-3 block text-[clamp(1.6rem,3vw,2.6rem)] text-balance transition-colors duration-500 group-hover:text-white">
           {post.title}
         </span>
@@ -75,9 +70,10 @@ export default async function PostPage({ params }: Props) {
   const i = posts.findIndex((p) => p.slug === slug);
   const newer = posts[i - 1];
   const older = posts[i + 1];
-  const related = posts.filter((p) => p.categorySlug === post.categorySlug && p.slug !== slug).slice(0, 3);
+  const related = getPostsByCategory(post.categorySlug)
+    .filter((p) => p.slug !== slug)
+    .slice(0, 3);
   const author = getAuthor(post.author);
-  const chapter = CATEGORIES.findIndex((c) => c.slug === post.categorySlug);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -96,17 +92,21 @@ export default async function PostPage({ params }: Props) {
       <ReadingProgress />
 
       <header className="gutter pt-28 md:pt-40">
-        <div className="page-enter label flex flex-wrap items-center gap-x-4 gap-y-2 text-muted">
+        <div className="page-enter label flex flex-wrap items-center gap-x-2.5 gap-y-2 text-muted">
           <Link href="/blog" className="group flex items-center gap-2 transition-colors hover:text-ink">
             <ArrowLeft className="size-3.5 transition-transform duration-300 group-hover:-translate-x-1" />
             Thư viện
           </Link>
-          <span className="h-px w-8 bg-line" />
+          <span aria-hidden>/</span>
           <Link href={`/blog/category/${post.categorySlug}`} className="text-accent transition-opacity hover:opacity-70">
-            {chapter >= 0 && <span className="mr-2 font-jp text-[0.8rem] tracking-normal">第{CHAPTER_NUMERALS[chapter]}章</span>}
             {post.category}
           </Link>
-          {post.kicker && <span>{post.kicker}</span>}
+          {post.kicker && (
+            <>
+              <span aria-hidden>/</span>
+              <span>{post.kicker}</span>
+            </>
+          )}
         </div>
 
         <h1 className="display mt-8 max-w-[20ch] text-[clamp(2.6rem,7.6vw,7.5rem)] text-balance md:mt-10">
@@ -145,12 +145,9 @@ export default async function PostPage({ params }: Props) {
         <Content />
       </div>
 
-      {/* Sign-off */}
       <div className="gutter mt-16 md:mt-24">
         <div className="mx-auto max-w-[42rem]">
-          <p className="flex items-center justify-center gap-1.5 font-jp text-accent">
-            <span aria-hidden className="h-px w-4 bg-accent" />完<span aria-hidden className="h-px w-4 bg-accent" />
-          </p>
+          <p className="text-center font-jp text-accent">完</p>
           {author && (
             <a
               href={author.facebook}
@@ -187,10 +184,9 @@ export default async function PostPage({ params }: Props) {
             <h2 className="display text-[clamp(2rem,4.5vw,3.8rem)]">
               Cùng <em className="text-accent">chuyên mục</em>
             </h2>
-            <Link href={`/blog/category/${post.categorySlug}`} className="group label hidden items-center gap-2 pb-2 text-muted transition-colors hover:text-ink sm:flex">
+            <ArrowLink href={`/blog/category/${post.categorySlug}`} className="hidden pb-2 text-muted transition-colors hover:text-ink sm:flex">
               {post.category}
-              <ArrowUpRight className="size-3.5 transition-transform duration-300 group-hover:rotate-45" />
-            </Link>
+            </ArrowLink>
           </div>
           <div className="mt-8 grid gap-x-6 gap-y-10 md:grid-cols-3">
             {related.map((p, j) => (
@@ -206,7 +202,7 @@ export default async function PostPage({ params }: Props) {
                     />
                   </div>
                   <p className="label mt-5 text-muted">
-                    <span className="text-accent">{p.kicker || p.category}</span> · {formatDate(p.date)}
+                    <span className="text-accent">{p.label}</span> / {formatDate(p.date)}
                   </p>
                   <h3 className="mt-3 font-display text-2xl leading-[1.12] tracking-[-0.015em] text-balance">
                     <span className="link-underline">{p.title}</span>

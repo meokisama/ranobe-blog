@@ -2,15 +2,24 @@ import { useSyncExternalStore } from "react";
 
 export const SPLASH_SEEN_KEY = "splash_seen";
 
-// Whether the home page is (about to be) visible: true straight away when the
-// splash was already seen this session, otherwise once the splash says so.
-let revealed = typeof window !== "undefined" && sessionStorage.getItem(SPLASH_SEEN_KEY) === "1";
+type Phase = "playing" | "revealed" | "done";
+
+let phase: Phase = typeof window !== "undefined" && sessionStorage.getItem(SPLASH_SEEN_KEY) === "1" ? "done" : "playing";
+let started = false;
 const listeners = new Set<() => void>();
 
-export function markSplashRevealed() {
-  if (revealed) return;
-  revealed = true;
+function setPhase(next: Phase) {
+  phase = next;
   listeners.forEach((notify) => notify());
+}
+
+export function startSplash() {
+  if (started || phase === "done") return;
+  started = true;
+  sessionStorage.setItem(SPLASH_SEEN_KEY, "1");
+  // Just before the white fades, so the hero's 3D scene doesn't render behind the splash.
+  setTimeout(() => setPhase("revealed"), 6400);
+  setTimeout(() => setPhase("done"), 9000);
 }
 
 function subscribe(notify: () => void) {
@@ -18,11 +27,10 @@ function subscribe(notify: () => void) {
   return () => listeners.delete(notify);
 }
 
-/** False while the splash screen still covers the page. */
-export function useSplashRevealed() {
-  return useSyncExternalStore(
+export function useSplashPhase() {
+  return useSyncExternalStore<Phase>(
     subscribe,
-    () => revealed,
-    () => false,
+    () => phase,
+    () => "playing",
   );
 }

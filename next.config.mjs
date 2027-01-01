@@ -2,10 +2,8 @@ import createMDX from "@next/mdx";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
   images: {
-    qualities: [60, 75, 90],
-    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
+    qualities: [75, 90],
   },
   async redirects() {
     return [{ source: "/ga", destination: "/", permanent: false }];
@@ -14,7 +12,7 @@ const nextConfig = {
 
 const withMDX = createMDX({
   options: {
-    remarkPlugins: ["remark-frontmatter", ["remark-mdx-frontmatter", { name: "metadata" }]],
+    remarkPlugins: ["remark-frontmatter"],
   },
 });
 
